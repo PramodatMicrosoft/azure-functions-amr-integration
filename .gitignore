@@ -4,6 +4,15 @@
 # Azure Functions localsettings file
 local.settings.json
 
+# Terraform
+terraform/.terraform/
+terraform/*.tfstate
+terraform/*.tfstate.backup
+terraform/.terraform.lock.hcl
+terraform/terraform.tfvars
+terraform/*.auto.tfvars
+terraform/crash.log
+
 # User-specific files
 *.suo
 *.user

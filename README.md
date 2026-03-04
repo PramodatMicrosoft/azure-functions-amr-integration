@@ -213,6 +213,45 @@ your-instance.redis.cache.windows.net:10000,password=YOUR_ACCESS_KEY,ssl=True,ab
 - Triggered when any key is SET in Redis database 0
 - Best for: cache invalidation, session tracking, audit logging
 
+## Terraform Deployment
+
+All Azure infrastructure is defined as Terraform code in the `terraform/` directory.
+
+### Quick Start
+
+```bash
+cd terraform
+cp terraform.tfvars.example terraform.tfvars
+# Edit terraform.tfvars — set your subscription_id
+
+terraform init
+terraform plan
+terraform apply
+```
+
+### Deploy Function Code After Provisioning
+
+```bash
+# Build and publish
+dotnet publish AzureFunctionsRedis.csproj -c Release -o ./publish
+
+# Deploy to Azure (reads function app name from Terraform output)
+cd publish
+func azure functionapp publish $(terraform -chdir=../terraform output -raw function_app_name)
+```
+
+### Terraform Limitations
+
+The following aspects **cannot** be fully automated with Terraform alone:
+
+| Limitation | Details | Workaround |
+|---|---|---|
+| **Function code deployment** | Terraform provisions infrastructure only; it does not build or deploy .NET application code | Use `func azure functionapp publish` or CI/CD (GitHub Actions) after `terraform apply` |
+| **Azure Managed Redis (new SKU)** | The new "Azure Managed Redis" product (Enterprise/Flash tiers via `Microsoft.Cache/redisEnterprise`) uses `azurerm_redis_enterprise_cluster`. The standard `azurerm_redis_cache` resource provisions "Azure Cache for Redis" (Basic/Standard/Premium) which also supports Redis triggers | Switch to `azurerm_redis_enterprise_cluster` + `azurerm_redis_enterprise_database` for Enterprise tier |
+| **Redis keyspace notification config at runtime** | Terraform sets `notify-keyspace-events` via `redis_configuration`, but only works on Premium tier for custom CONFIG commands | Use Premium SKU or run `CONFIG SET` manually via redis-cli |
+| **Function App warm-up / slot configuration** | Complex deployment slot swapping and warm-up rules need manual or CI/CD automation | Use GitHub Actions deployment workflow |
+| **Redis firewall rules for Function App** | Dynamic outbound IPs of consumption plan Functions make static firewall rules impractical | Use Premium plan with VNet integration + Private Endpoints, or use `azurerm_redis_firewall_rule` with known IPs |
+
 ## License
 
 MIT
