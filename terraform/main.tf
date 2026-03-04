@@ -10,25 +10,25 @@ resource "azurerm_resource_group" "main" {
   tags     = var.tags
 }
 
-# ─── Azure Managed Redis (Azure Cache for Redis) ─────────────────
+# ─── Azure Managed Redis (AMR) ────────────────────────────────────
 
-resource "azurerm_redis_cache" "main" {
-  name                 = "${var.project_name}-redis"
-  location             = azurerm_resource_group.main.location
-  resource_group_name  = azurerm_resource_group.main.name
-  capacity             = var.redis_capacity
-  family               = var.redis_family
-  sku_name             = var.redis_sku_name
-  non_ssl_port_enabled = var.redis_enable_non_ssl_port
-  minimum_tls_version  = var.redis_minimum_tls_version
-  tags                 = var.tags
+resource "azurerm_managed_redis" "main" {
+  name                = "${var.project_name}-amr"
+  location            = azurerm_resource_group.main.location
+  resource_group_name = azurerm_resource_group.main.name
+  sku_name            = var.redis_sku_name
+  tags                = var.tags
 
-  redis_configuration {
-    # Enable keyspace notifications for the KeyspaceSetNotification trigger.
-    # "KEA" = Keyspace events + Evicted events + All commands
-    notify_keyspace_events = "KEA"
-    maxmemory_policy       = "volatile-lru"
+  default_database {
+    client_protocol   = var.redis_client_protocol
+    clustering_policy = var.redis_clustering_policy
+    eviction_policy   = var.redis_eviction_policy
   }
+
+  # NOTE: Keyspace notifications (notify-keyspace-events = "KEA") cannot be
+  # configured declaratively via Terraform for Azure Managed Redis.
+  # After deployment, run the following Redis CLI command:
+  #   CONFIG SET notify-keyspace-events KEA
 }
 
 # ─── Storage Account (required by Azure Functions) ────────────────
@@ -95,8 +95,8 @@ resource "azurerm_windows_function_app" "main" {
   }
 
   app_settings = {
-    # Redis connection string — uses SSL port 6380 by default
-    "RedisConnectionString"                 = "${azurerm_redis_cache.main.hostname}:${azurerm_redis_cache.main.ssl_port},password=${azurerm_redis_cache.main.primary_access_key},ssl=True,abortConnect=False"
+    # Redis connection string for Azure Managed Redis
+    "RedisConnectionString"                 = "${azurerm_managed_redis.main.hostname}:${azurerm_managed_redis.main.default_database[0].port},password=${azurerm_managed_redis.main.default_database[0].primary_access_key},ssl=True,abortConnect=False"
     "FUNCTIONS_WORKER_RUNTIME"              = "dotnet-isolated"
     "APPINSIGHTS_INSTRUMENTATIONKEY"        = azurerm_application_insights.main.instrumentation_key
     "APPLICATIONINSIGHTS_CONNECTION_STRING" = azurerm_application_insights.main.connection_string

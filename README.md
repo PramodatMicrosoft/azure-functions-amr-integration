@@ -247,10 +247,10 @@ The following aspects **cannot** be fully automated with Terraform alone:
 | Limitation | Details | Workaround |
 |---|---|---|
 | **Function code deployment** | Terraform provisions infrastructure only; it does not build or deploy .NET application code | Use `func azure functionapp publish` or CI/CD (GitHub Actions) after `terraform apply` |
-| **Azure Managed Redis (new SKU)** | The new "Azure Managed Redis" product (Enterprise/Flash tiers via `Microsoft.Cache/redisEnterprise`) uses `azurerm_redis_enterprise_cluster`. The standard `azurerm_redis_cache` resource provisions "Azure Cache for Redis" (Basic/Standard/Premium) which also supports Redis triggers | Switch to `azurerm_redis_enterprise_cluster` + `azurerm_redis_enterprise_database` for Enterprise tier |
-| **Redis keyspace notification config at runtime** | Terraform sets `notify-keyspace-events` via `redis_configuration`, but only works on Premium tier for custom CONFIG commands | Use Premium SKU or run `CONFIG SET` manually via redis-cli |
+| **Redis keyspace notification config** | `notify-keyspace-events` cannot be set declaratively on `azurerm_redis_enterprise_database`. The Terraform resource does not expose this configuration parameter | Run `CONFIG SET notify-keyspace-events KEA` via redis-cli or an ARM template deployment post-provisioning |
 | **Function App warm-up / slot configuration** | Complex deployment slot swapping and warm-up rules need manual or CI/CD automation | Use GitHub Actions deployment workflow |
-| **Redis firewall rules for Function App** | Dynamic outbound IPs of consumption plan Functions make static firewall rules impractical | Use Premium plan with VNet integration + Private Endpoints, or use `azurerm_redis_firewall_rule` with known IPs |
+| **Redis firewall / private networking** | Dynamic outbound IPs of consumption plan Functions make static firewall rules impractical. AMR Enterprise supports Private Endpoints but requires VNet integration | Use Premium plan with VNet integration + Private Endpoints |
+| **Redis Enterprise module configuration** | Some advanced Redis module settings (RediSearch, RedisJSON, etc.) may require post-deployment configuration beyond Terraform | Configure via Redis CLI or ARM templates after provisioning |
 
 ## License
 

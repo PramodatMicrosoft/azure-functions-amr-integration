@@ -29,18 +29,18 @@ output "function_app_health_endpoint" {
 # ─── Azure Managed Redis ──────────────────────────────────────────
 
 output "redis_hostname" {
-  description = "Redis cache hostname"
-  value       = azurerm_redis_cache.main.hostname
+  description = "Azure Managed Redis hostname"
+  value       = azurerm_managed_redis.main.hostname
 }
 
-output "redis_ssl_port" {
-  description = "Redis SSL port"
-  value       = azurerm_redis_cache.main.ssl_port
+output "redis_port" {
+  description = "Azure Managed Redis database port"
+  value       = azurerm_managed_redis.main.default_database[0].port
 }
 
 output "redis_connection_string" {
-  description = "Redis primary connection string (sensitive)"
-  value       = "${azurerm_redis_cache.main.hostname}:${azurerm_redis_cache.main.ssl_port},password=${azurerm_redis_cache.main.primary_access_key},ssl=True,abortConnect=False"
+  description = "Azure Managed Redis connection string (sensitive)"
+  value       = "${azurerm_managed_redis.main.hostname}:${azurerm_managed_redis.main.default_database[0].port},password=${azurerm_managed_redis.main.default_database[0].primary_access_key},ssl=True,abortConnect=False"
   sensitive   = true
 }
 

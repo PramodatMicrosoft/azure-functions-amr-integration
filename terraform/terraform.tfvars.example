@@ -7,13 +7,13 @@ resource_group_name = "rg-functions-amr-demo"
 location            = "East US"
 project_name        = "funcamrdemo"
 
-# Redis Configuration
-# Use "Premium" with family "P" for production workloads
-redis_sku_name            = "Standard"
-redis_capacity            = 1
-redis_family              = "C"
-redis_enable_non_ssl_port = false
-redis_minimum_tls_version = "1.2"
+# Azure Managed Redis Configuration
+# SKU options: Balanced_B0-B1000, MemoryOptimized_M10-M1000,
+#              ComputeOptimized_X3-X700, FlashOptimized_A250-A4500
+redis_sku_name          = "Balanced_B1"
+redis_client_protocol   = "Encrypted"
+redis_clustering_policy = "OSSCluster"
+redis_eviction_policy   = "volatile-lru"
 
 # Function App
 function_app_sku     = "Y1"

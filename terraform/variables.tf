@@ -30,46 +30,49 @@ variable "project_name" {
   }
 }
 
-# ─── Redis Configuration ──────────────────────────────────────────
+# ─── Azure Managed Redis (AMR) Configuration ─────────────────────
 
 variable "redis_sku_name" {
-  description = "Redis SKU: Basic, Standard, or Premium. Premium required for keyspace notifications."
+  description = "Azure Managed Redis SKU. Options: Balanced_B0 through Balanced_B1000, MemoryOptimized_M10 through M1000, ComputeOptimized_X3 through X700, FlashOptimized_A250 through A4500"
   type        = string
-  default     = "Standard"
+  default     = "Balanced_B1"
+}
+
+variable "redis_client_protocol" {
+  description = "Client protocol for the Redis database: Encrypted or Plaintext"
+  type        = string
+  default     = "Encrypted"
 
   validation {
-    condition     = contains(["Basic", "Standard", "Premium"], var.redis_sku_name)
-    error_message = "redis_sku_name must be Basic, Standard, or Premium."
+    condition     = contains(["Encrypted", "Plaintext"], var.redis_client_protocol)
+    error_message = "redis_client_protocol must be Encrypted or Plaintext."
   }
 }
 
-variable "redis_capacity" {
-  description = "Redis cache capacity (family-dependent). C0-C6 for Basic/Standard, P1-P5 for Premium."
-  type        = number
-  default     = 1
-}
-
-variable "redis_family" {
-  description = "Redis family: C (Basic/Standard) or P (Premium)"
+variable "redis_clustering_policy" {
+  description = "Clustering policy: EnterpriseCluster or OSSCluster"
   type        = string
-  default     = "C"
+  default     = "OSSCluster"
 
   validation {
-    condition     = contains(["C", "P"], var.redis_family)
-    error_message = "redis_family must be C or P."
+    condition     = contains(["EnterpriseCluster", "OSSCluster"], var.redis_clustering_policy)
+    error_message = "redis_clustering_policy must be EnterpriseCluster or OSSCluster."
   }
 }
 
-variable "redis_enable_non_ssl_port" {
-  description = "Enable the non-SSL port (6379). Recommended: false for production."
-  type        = bool
-  default     = false
-}
-
-variable "redis_minimum_tls_version" {
-  description = "Minimum TLS version for Redis connections"
+variable "redis_eviction_policy" {
+  description = "Eviction policy for the Redis database"
   type        = string
-  default     = "1.2"
+  default     = "volatile-lru"
+
+  validation {
+    condition = contains([
+      "allkeys-lfu", "allkeys-lru", "allkeys-random",
+      "volatile-lfu", "volatile-lru", "volatile-random", "volatile-ttl",
+      "noeviction"
+    ], var.redis_eviction_policy)
+    error_message = "redis_eviction_policy must be a valid Redis eviction policy."
+  }
 }
 
 # ─── Function App Configuration ───────────────────────────────────

@@ -1,11 +1,11 @@
-# Terraform for Azure Functions + AMR Integration
+# Terraform for Azure Functions + Azure Managed Redis (AMR) Integration
 
 ## Infrastructure Provisioned
 
 | Resource | Terraform Resource | Purpose |
 |---|---|---|
 | Resource Group | `azurerm_resource_group` | Container for all resources |
-| Azure Cache for Redis | `azurerm_redis_cache` | Azure Managed Redis instance |
+| Azure Managed Redis | `azurerm_managed_redis` | AMR instance with embedded default database |
 | Storage Account | `azurerm_storage_account` | Required by Azure Functions runtime |
 | Log Analytics Workspace | `azurerm_log_analytics_workspace` | Backend for Application Insights |
 | Application Insights | `azurerm_application_insights` | Monitoring and telemetry |
